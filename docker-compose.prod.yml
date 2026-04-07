@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${PROD_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${PROD_DB_PASSWORD:-securePassword123}
+      POSTGRES_DB: ${PROD_DB_NAME:-myapp_prod_db}
+    # Do not expose db port in production unless necessary
+    # ports:
+    #   - "5432:5432"
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    restart: always
+
+  backend:
+    build: 
+      context: ./backend
+      target: production
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${PROD_DB_USER:-postgres}
+      - DB_PASSWORD=${PROD_DB_PASSWORD:-securePassword123}
+      - DB_NAME=${PROD_DB_NAME:-myapp_prod_db}
+      - PORT=8080
+      - GIN_MODE=release
+    depends_on:
+      - db
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  pgdata_prod:
